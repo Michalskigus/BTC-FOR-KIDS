@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mapa Mental: O que é Bitcoin?</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Nunito:wght@400;700;900&display=swap');
+
+        :root {
+            --bg-color: #1a1a2e;
+            --btc-orange: #F7931A;
+            --node4: #FF6B6B; /* Red/Pink */
+            --node3: #4D96FF; /* Blue */
+            --node2: #6BCB77; /* Green */
+            --node1: #9D4EDD; /* Purple */
+            --text-light: #F9F9F9;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Nunito', sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            background-image: radial-gradient(circle at center, #2a2a4a 0%, #1a1a2e 100%);
+            color: var(--text-light);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            position: relative;
+        }
+
+        h1 {
+            position: absolute;
+            top: 20px;
+            font-size: 2.5rem;
+            text-align: center;
+            color: var(--btc-orange);
+            text-shadow: 0 4px 10px rgba(247, 147, 26, 0.4);
+            z-index: 10;
+        }
+
+        .subtitle {
+            position: absolute;
+            top: 70px;
+            font-size: 1.2rem;
+            color: #aaa;
+            z-index: 10;
+        }
+
+        /* Container do Mapa Mental */
+        .mindmap-container {
+            position: relative;
+            width: 100vw;
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        /* SVG para as linhas conectivas */
+        #connections {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+            pointer-events: none;
+        }
+
+        line {
+            stroke: rgba(255, 255, 255, 0.2);
+            stroke-width: 4;
+            stroke-dasharray: 10;
+            animation: dash 20s linear infinite;
+        }
+
+        @keyframes dash {
+            to {
+                stroke-dashoffset: 1000;
+            }
+        }
+
+        /* Nós (Bolinhas) */
+        .node {
+            position: absolute;
+            border-radius: 50%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            cursor: pointer;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.5);
+            transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275), box-shadow 0.3s;
+            z-index: 5;
+            padding: 15px;
+            animation: float 6s ease-in-out infinite;
+        }
+
+        .node:hover {
+            transform: scale(1.15) !important; /* !important to override JS transform */
+            z-index: 10;
+        }
+
+        .node.center {
+            width: 160px;
+            height: 160px;
+            background: radial-gradient(circle, #FFA733, var(--btc-orange));
+            font-size: 1.8rem;
+            font-weight: 900;
+            box-shadow: 0 0 40px rgba(247, 147, 26, 0.6);
+            animation: pulse 3s infinite;
+        }
+
+        .node.child {
+            width: 140px;
+            height: 140px;
+            font-size: 1.1rem;
+            font-weight: 700;
+        }
+
+        .node-icon {
+            font-size: 2.5rem;
+            margin-bottom: 5px;
+        }
+
+        /* Cores dos Nós Filhos */
+        .node-4 { background: linear-gradient(135deg, #FF9A9E, var(--node4)); box-shadow: 0 0 20px rgba(255, 107, 107, 0.4); animation-delay: 0s; }
+        .node-3 { background: linear-gradient(135deg, #A1C4FD, var(--node3)); box-shadow: 0 0 20px rgba(77, 150, 255, 0.4); animation-delay: 1s; }
+        .node-2 { background: linear-gradient(135deg, #A8E063, var(--node2)); box-shadow: 0 0 20px rgba(107, 203, 119, 0.4); animation-delay: 2s; }
+        .node-1 { background: linear-gradient(135deg, #C77DFF, var(--node1)); box-shadow: 0 0 20px rgba(157, 78, 221, 0.4); animation-delay: 3s; }
+
+        /* Animações */
+        @keyframes pulse {
+            0% { box-shadow: 0 0 30px rgba(247, 147, 26, 0.5); }
+            50% { box-shadow: 0 0 60px rgba(247, 147, 26, 0.8); }
+            100% { box-shadow: 0 0 30px rgba(247, 147, 26, 0.5); }
+        }
+
+        @keyframes float {
+            0% { margin-top: 0px; }
+            50% { margin-top: -15px; }
+            100% { margin-top: 0px; }
+        }
+
+        /* Modal (Pop-up de explicação) */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background: rgba(0, 0, 0, 0.8);
+            backdrop-filter: blur(5px);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.3s ease;
+            z-index: 100;
+        }
+
+        .modal-overlay.active {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .modal-content {
+            background: #2a2a4a;
+            width: 90%;
+            max-width: 500px;
+            padding: 40px 30px;
+            border-radius: 20px;
+            text-align: center;
+            position: relative;
+            transform: translateY(50px);
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            box-shadow: 0 20px 50px rgba(0,0,0,0.5);
+            border: 3px solid var(--btc-orange);
+        }
+
+        .modal-overlay.active .modal-content {
+            transform: translateY(0);
+        }
+
+        .close-btn {
+            position: absolute;
+            top: 15px;
+            right: 20px;
+            font-size: 2rem;
+            color: #fff;
+            cursor: pointer;
+            font-weight: bold;
+            transition: color 0.2s;
+        }
+
+        .close-btn:hover {
+            color: var(--node4);
+        }
+
+        .modal-title {
+            font-size: 2rem;
+            margin-bottom: 15px;
+        }
+
+        .modal-text {
+            font-size: 1.2rem;
+            line-height: 1.6;
+            color: #ddd;
+        }
+
+        /* Responsividade */
+        @media (max-width: 600px) {
+            .node.center { width: 120px; height: 120px; font-size: 1.2rem; }
+            .node.child { width: 100px; height: 100px; font-size: 0.9rem; }
+            .node-icon { font-size: 1.8rem; }
+            h1 { font-size: 2rem; }
+        }
+    </style>
+</head>
+<body>
+
+    <h1>Bitcoin para Crianças!</h1>
+    <div class="subtitle">Clique nas bolinhas para aprender (Ordem Decrescente)</div>
+
+    <div class="mindmap-container" id="mindmap">
+        <!-- SVG Canvas para as linhas -->
+        <svg id="connections"></svg>
+
+        <!-- Nó Central -->
+        <div class="node center" id="node-center">
+            <span class="node-icon">🪙</span>
+            Bitcoin
+        </div>
+
+        <!-- Nós Filhos -->
+        <div class="node child node-4" data-id="4" data-title="4. O Livro Mágico 📖" data-color="#FF6B6B" data-text="Imagine um caderno mágico chamado <b>Blockchain</b>. Se você escreve que deu 5 moedas pro seu amigo, essa página é copiada para o caderno de todos os jogadores do mundo na mesma hora! Ninguém pode apagar ou mentir. É assim que o Bitcoin registra tudo de forma justa.">
+            <span class="node-icon">📖</span>
+            4. Blockchain
+        </div>
+
+        <div class="node child node-3" data-id="3" data-title="3. Jogo Sem Dono 🎮" data-color="#4D96FF" data-text="No Roblox ou no banco normal, tem uma empresa que manda em tudo. No Bitcoin, não tem chefe! (Chamamos isso de <b>Descentralização</b>). Todos os usuários cuidam da rede juntos. Ninguém pode bloquear sua conta ou mudar as regras sozinho.">
+            <span class="node-icon">🎮</span>
+            3. Sem Dono
+        </div>
+
+        <div class="node child node-2" data-id="2" data-title="2. Super Raro 💎" data-color="#6BCB77" data-text="Sabe aquela carta de Pokémon mega rara? O Bitcoin é assim! (Isso é a <b>Escassez</b>). Os criadores fizeram uma regra de computador: só vão existir 21 milhões de Bitcoins no mundo inteiro e acabou. Como não dá para criar mais infinitamente, ele fica valioso!">
+            <span class="node-icon">💎</span>
+            2. Super Raro
+        </div>
+
+        <div class="node child node-1" data-id="1" data-title="1. Cofre Blindado 🛡️" data-color="#9D4EDD" data-text="Para tentar roubar um Bitcoin ou enganar o Livro Mágico, um hacker precisaria resolver um quebra-cabeça matemático tão difícil que nem os melhores computadores do mundo juntos conseguiriam. Isso é a <b>Criptografia</b>, que faz dele o dinheiro mais seguro da internet!">
+            <span class="node-icon">🛡️</span>
+            1. Segurança
+        </div>
+    </div>
+
+    <!-- Modal -->
+    <div class="modal-overlay" id="modal">
+        <div class="modal-content">
+            <span class="close-btn" id="close-modal">&times;</span>
+            <h2 class="modal-title" id="modal-title">Título</h2>
+            <p class="modal-text" id="modal-text">Texto da explicação vai aqui.</p>
+        </div>
+    </div>
+
+    <script>
+        const centerNode = document.getElementById('node-center');
+        const childNodes = document.querySelectorAll('.child');
+        const svg = document.getElementById('connections');
+        const modal = document.getElementById('modal');
+        const closeModal = document.getElementById('close-modal');
+        const modalTitle = document.getElementById('modal-title');
+        const modalText = document.getElementById('modal-text');
+        const modalContent = document.querySelector('.modal-content');
+
+        // Função para posicionar as bolinhas em círculo e desenhar as linhas
+        function layoutNodes() {
+            const centerX = window.innerWidth / 2;
+            const centerY = window.innerHeight / 2;
+            
+            // Raio dinâmico baseado no tamanho da tela
+            const radius = Math.min(window.innerWidth, window.innerHeight) * 0.35; 
+            
+            // Centraliza o nó principal
+            centerNode.style.left = `${centerX - centerNode.offsetWidth / 2}px`;
+            centerNode.style.top = `${centerY - centerNode.offsetHeight / 2}px`;
+
+            svg.innerHTML = ''; // Limpa as linhas antigas
+
+            // Posições dos nós filhos (em radianos)
+            // Vamos distribuir as 4 bolinhas. Começando do topo e girando.
+            const angles = [
+                -Math.PI / 2,         // Topo
+                -Math.PI / 2 + (Math.PI / 2),  // Direita
+                -Math.PI / 2 + Math.PI,        // Baixo
+                -Math.PI / 2 + (3 * Math.PI / 2) // Esquerda
+            ];
+
+            childNodes.forEach((node, index) => {
+                const angle = angles[index];
+                
+                // Calcula a posição X e Y usando trigonometria
+                const x = centerX + radius * Math.cos(angle);
+                const y = centerY + radius * Math.sin(angle);
+
+                // Aplica a posição na tela (ajustando pelo próprio tamanho da bolinha)
+                node.style.left = `${x - node.offsetWidth / 2}px`;
+                node.style.top = `${y - node.offsetHeight / 2}px`;
+
+                // Salva a posição original para o hover não bugar com a animação de float
+                node.dataset.origX = x - node.offsetWidth / 2;
+                node.dataset.origY = y - node.offsetHeight / 2;
+
+                // Desenha a linha no SVG
+                const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+                line.setAttribute('x1', centerX);
+                line.setAttribute('y1', centerY);
+                line.setAttribute('x2', x);
+                line.setAttribute('y2', y);
+                svg.appendChild(line);
+            });
+        }
+
+        // Chama na carga e ao redimensionar a tela
+        window.addEventListener('load', layoutNodes);
+        window.addEventListener('resize', layoutNodes);
+
+        // Lógica do Modal (Interatividade)
+        childNodes.forEach(node => {
+            node.addEventListener('click', () => {
+                const title = node.getAttribute('data-title');
+                const text = node.getAttribute('data-text');
+                const color = node.getAttribute('data-color');
+
+                modalTitle.textContent = title;
+                modalTitle.style.color = color;
+                modalText.innerHTML = text; // innerHTML para ler as tags <b>
+                modalContent.style.borderColor = color;
+
+                modal.classList.add('active');
+            });
+        });
+
+        // Fechar Modal
+        closeModal.addEventListener('click', () => {
+            modal.classList.remove('active');
+        });
+
+        // Fechar clicando fora da caixa
+        modal.addEventListener('click', (e) => {
+            if (e.target === modal) {
+                modal.classList.remove('active');
+            }
+        });
+    </script>
+</body>
+</html>
